@@ -144,7 +144,7 @@
                                                 </button>
                                             </form>
                                             @elseif ($item->allottee_status == 'dataentry' && $userAuth->role == "council_office")
-                                                <!-- <a href="{{ route('admin.dataentry.file.fetch', $item->primary_id_encrpted) }}"
+                                                <a href="{{ route('admin.dataentry.file.fetch', $item->primary_id_encrpted) }}"
                                                     class="btn btn-info text-white me-2" title="Edit Data Entry {{ $allotteeName }} File">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
                                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -154,7 +154,7 @@
                                                         <path d="M16 13l-5.5 5.5L8 19l.5-2.5L14 11z" />
                                                         <path d="M13 12l3 3" />
                                                     </svg>
-                                                </a> -->
+                                                </a>
                                             @endif
                                     </td>
                                 </tr>
