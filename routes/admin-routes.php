@@ -81,9 +81,29 @@ Route::prefix('admin')->group(function () {
             require base_path('routes/admin/council_office.php');
         });
 
+        // Strictly Council Office Only - Document Folder Explorer (/admin/data/folder)
+        Route::middleware(['admin.role:council_office'])->group(function () {
+            Route::get('/data/folder', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'index'])
+                ->name('admin.data.folder.prefix.index');
+            Route::get('/data/folder/view', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'viewFile'])
+                ->name('admin.data.folder.prefix.view');
+            Route::get('/data/folder/stream', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'streamFile'])
+                ->name('admin.data.folder.prefix.stream');
+        });
+
         // Registar
         Route::middleware(['admin.role:registar'])->group(function () {
             require base_path('routes/admin/registrar.php');
         });
     });
+});
+
+// Strictly Council Office Only - Direct /data/folder URL after Admin Login
+Route::middleware(['auth:admin', 'admin.role:council_office'])->group(function () {
+    Route::get('/data/folder', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'index'])
+        ->name('admin.data.folder.index');
+    Route::get('/data/folder/view', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'viewFile'])
+        ->name('admin.data.folder.view');
+    Route::get('/data/folder/stream', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'streamFile'])
+        ->name('admin.data.folder.stream');
 });

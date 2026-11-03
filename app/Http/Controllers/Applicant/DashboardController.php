@@ -60,7 +60,7 @@ class DashboardController extends Controller
                 ->count(),
             'totalDataentryFile' => Allottee::whereNotNull('register_file_id')->where('is_step_completed', 1)->count(),
             'totalcheckedFile' => AllotteeMasterDocument::whereNotNull('register_allottee_id')->where('is_checked', 1)->count(),
-            'totalapprovedFile' => Allottee::whereNotNull('register_file_id')->where('divisional_approval', 1)->count(),
+            'totalapprovedFile' => AllotteeMasterDocument::whereNotNull('register_allottee_id')->where('is_approved_divisional', 1)->count(),
 
             // RegistrationFile
             'totalhandoverreadyLots' => RegistrationFile::where('status', 'handover')->count(),
