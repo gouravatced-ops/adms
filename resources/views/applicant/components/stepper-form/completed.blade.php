@@ -95,7 +95,7 @@
                                 <td class="py-2">
                                     {{ getDivisionName($registration->division_id) ?? 'N/A' }}
                                 </td>
-                                <td>Sanned By <br> {{ $registration->scanned_named_by ?? 'System' }}</td>
+                                <td>Scanned By <br> {{ $registration->scanned_named_by ?? 'System' }}</td>
                                 <td>{{ formatDateTime($registration->updated_at) }}</td>
                                 <td>
                                     <a href="{{ route('applicant.dataentry.scanned.lots.files', $registration->encoded_register_no) }}"
@@ -338,7 +338,7 @@
                     <td>Scanned By <br> ${escapeHtml(scannedByName)}</td>
                     <td>${scannedOn}</td>
                     <td class="text-center">
-                        <a href="/applicant/scanned/lots/files/${item.encoded_register_no}" 
+                        <a href="/applicant/scanned/lots/files/${item.encoded_register_no}"
                            class="action-btn action-btn-info" title="View Files">
                             <svg width="24px" height="24px" viewBox="0 0 24 24" fill="none">
                                 <path d="M8 8H20M11 12H20M14 16H20M4 8H4.01M7 12H7.01M10 16H10.01"
