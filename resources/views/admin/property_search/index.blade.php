@@ -307,64 +307,12 @@
         padding-left: 1rem;
         margin: 0;
     }
-
-    /* Magnifier Glass Feature */
-    .btn-magnifier-header {
-        background: #10b981;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        padding: 0.5rem 1rem;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .btn-magnifier-header.active {
-        background: #3b82f6;
-    }
-    .btn-magnifier-header:hover {
-        opacity: 0.9;
-        transform: translateY(-1px);
-    }
-
-    .magnifier-glass {
-        position: fixed;
-        width: 250px;
-        height: 250px;
-        border-radius: 50%;
-        border: 4px solid #10b981;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.4), inset 0 0 20px rgba(0,0,0,0.1);
-        background-color: #ffffff;
-        pointer-events: none;
-        overflow: hidden;
-        z-index: 9999;
-        display: none;
-        opacity: 0;
-        transition: opacity 0.2s ease;
-    }
-    .magnifier-glass.visible {
-        display: block;
-        opacity: 1;
-    }
-
-    .magnifier-content {
-        position: absolute;
-        transform-origin: top left;
-        background-color: #ffffff;
-    }
 </style>
 
 <div class="premium-container" id="source-container">
     <div class="premium-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
             <h2 class="page-title" style="margin-bottom: 0;">Property Search</h2>
-            <button id="toggle-magnifier" class="btn-magnifier-header" title="Toggle Magnifier">
-                <i class="fas fa-search-plus"></i> Magnifier
-            </button>
         </div>
         
         <form action="{{ route('admin.property.search.submit') }}" method="POST" id="adminPropertySearchForm">
@@ -373,11 +321,11 @@
             <input type="hidden" name="sub_division_id" id="selected_sub_division_id" value="{{ $selectedSubDivisionId ?? '' }}">
             <div class="search-group">
                 <div class="input-wrapper">
-                    <label for="property_number" class="search-label">Property Number</label>
+                    <label for="property_number" class="search-label">Property Number / Allottee Name (English)</label>
                     <input type="text" name="property_number" id="property_number" 
                            value="{{ $propertyNumber ?? '' }}"
                            class="search-input" 
-                           placeholder="Enter Property Number (e.g. L-46)" required autocomplete="off">
+                           placeholder="Enter Property Number (e.g. L-46) or Allottee Name (English)" required autocomplete="off">
                     <ul id="autocomplete-results" class="autocomplete-list"></ul>
                 </div>
                 <button type="submit" class="btn-search">
@@ -573,11 +521,6 @@
     @endif
 </div>
 
-<!-- Magnifier Elements -->
-<div id="magnifier-glass" class="magnifier-glass">
-    <div id="magnifier-content" class="magnifier-content"></div>
-</div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Autocomplete Logic
@@ -618,9 +561,11 @@ document.addEventListener('DOMContentLoaded', function() {
                                 badgeClass = 'stage-scanned';
                             }
 
+                            const namePart = item.allottee_name ? ` | <strong>${item.allottee_name}</strong>` : '';
+
                             li.innerHTML = `
                                 <span>
-                                    <strong>${item.property_number}</strong> | ${item.division_name} | Sub Division : ${item.sub_division_name}
+                                    <strong>${item.property_number}</strong>${namePart} | ${item.division_name} | Sub Division : ${item.sub_division_name}
                                 </span>
                                 <span class="stage-pill ${badgeClass}">${item.status}</span>
                             `;
@@ -649,109 +594,6 @@ document.addEventListener('DOMContentLoaded', function() {
             autocompleteList.style.display = 'none';
         }
     });
-
-    // Magnifier Logic
-    const toggleBtn = document.getElementById('toggle-magnifier');
-    const magnifier = document.getElementById('magnifier-glass');
-    const magnifierContent = document.getElementById('magnifier-content');
-    const sourceContainer = document.getElementById('source-container');
-    
-    // Check local storage, default is ON
-    let isMagnifierOn = localStorage.getItem('magnifierStateAdmin');
-    if (isMagnifierOn === null) {
-        isMagnifierOn = 'on'; // default on
-        localStorage.setItem('magnifierStateAdmin', 'on');
-    }
-    
-    let isCloned = false;
-    const ZOOM_LEVEL = 1.6;
-
-    function initMagnifier() {
-        if (!isCloned) {
-            const clone = sourceContainer.cloneNode(true);
-            clone.removeAttribute('id');
-            // Remove any ID attributes inside clone to prevent duplicates
-            clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-            
-            clone.style.width = sourceContainer.offsetWidth + 'px';
-            clone.style.margin = '0';
-            
-            magnifierContent.innerHTML = '';
-            magnifierContent.appendChild(clone);
-            
-            magnifierContent.style.transform = `scale(${ZOOM_LEVEL})`;
-            isCloned = true;
-        }
-    }
-
-    function updateMagnifierState() {
-        if (isMagnifierOn === 'on') {
-            toggleBtn.classList.add('active');
-            toggleBtn.innerHTML = '<i class="fas fa-search-minus"></i> Magnifier On';
-            initMagnifier();
-        } else {
-            toggleBtn.classList.remove('active');
-            toggleBtn.innerHTML = '<i class="fas fa-search-plus"></i> Magnifier Off';
-            magnifier.classList.remove('visible');
-        }
-    }
-
-    toggleBtn.addEventListener('click', () => {
-        isMagnifierOn = isMagnifierOn === 'on' ? 'off' : 'on';
-        localStorage.setItem('magnifierStateAdmin', isMagnifierOn);
-        updateMagnifierState();
-    });
-
-    document.addEventListener('mousemove', (e) => {
-        if (isMagnifierOn !== 'on') return;
-
-        const rect = sourceContainer.getBoundingClientRect();
-        
-        // Add a slight margin around the container where magnifier still works
-        const margin = 20; 
-        const isHovering = e.clientX >= rect.left - margin && e.clientX <= rect.right + margin && 
-                           e.clientY >= rect.top - margin && e.clientY <= rect.bottom + margin;
-                           
-        if (isHovering) {
-            magnifier.classList.add('visible');
-            
-            const magWidth = magnifier.offsetWidth;
-            const magHeight = magnifier.offsetHeight;
-            
-            // Position the glass center at cursor
-            magnifier.style.left = (e.clientX - magWidth / 2) + 'px';
-            magnifier.style.top = (e.clientY - magHeight / 2) + 'px';
-            
-            // Calculate relative mouse position inside the source container
-            const relX = e.clientX - rect.left;
-            const relY = e.clientY - rect.top;
-            
-            // Move the content inside the glass opposite to the cursor movement, scaled
-            const contentX = - (relX * ZOOM_LEVEL) + (magWidth / 2);
-            const contentY = - (relY * ZOOM_LEVEL) + (magHeight / 2);
-            
-            magnifierContent.style.left = contentX + 'px';
-            magnifierContent.style.top = contentY + 'px';
-        } else {
-            magnifier.classList.remove('visible');
-        }
-    });
-    
-    // Update clone width on resize
-    window.addEventListener('resize', () => {
-        if (isCloned) {
-            const clone = magnifierContent.firstElementChild;
-            if (clone) clone.style.width = sourceContainer.offsetWidth + 'px';
-        }
-    });
-
-    // Hide while scrolling for better performance
-    document.addEventListener('scroll', (e) => {
-        magnifier.classList.remove('visible');
-    });
-
-    // Run initial state setup
-    setTimeout(updateMagnifierState, 300); // Slight delay to let rendering finish
 });
 </script>
 @endsection
