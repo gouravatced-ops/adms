@@ -366,6 +366,44 @@
         </div>
     </div>
 
+    <!-- LIVE WORK STATS SECTION -->
+    <div class="overflow-hidden1" style="margin-top: 0.5rem;">
+        <div class="section-header">
+            <h3>
+                <i class="fas fa-chart-line"></i>
+                LIVE WORK STATS
+            </h3>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- 1. Total Data Entry Files - scheme 7 -->
+        <div class="stat-card card-scheme-7">
+            <div class="card-content">
+                <div class="stat-info">
+                    <p>Total data entry files</p>
+                    <div class="stat-number"><span class="count-animate" data-target="{{ $totalDataentryFile }}">0</span></div>
+                </div>
+                <div class="stat-icon">
+                    <i class="fas fa-edit"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Files Pending for Data Entry - scheme 8 -->
+        <div class="stat-card card-scheme-8">
+            <div class="card-content">
+                <div class="stat-info">
+                    <p>Files pending for data entry</p>
+                    <div class="stat-number"><span class="count-animate" data-target="{{ $pendingDataentryFile }}">0</span></div>
+                </div>
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- USER STATISTICS SECTION -->
     {{-- <div class="overflow-hidden1" style="margin-top: 0.5rem;">
     <div class="section-header">

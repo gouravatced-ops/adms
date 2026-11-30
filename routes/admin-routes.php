@@ -81,7 +81,7 @@ Route::prefix('admin')->group(function () {
             require base_path('routes/admin/council_office.php');
         });
 
-        // Strictly Council Office Only - Document Folder Explorer (/admin/data/folder)
+        // Strictly Council Office Only - Document Folder Explorer (/admin/data/folder) & Part Labeled Files
         Route::middleware(['admin.role:council_office'])->group(function () {
             Route::get('/data/folder', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'index'])
                 ->name('admin.data.folder.prefix.index');
@@ -89,6 +89,10 @@ Route::prefix('admin')->group(function () {
                 ->name('admin.data.folder.prefix.view');
             Route::get('/data/folder/stream', [\App\Http\Controllers\Admin\DocumentFolderExplorerController::class, 'streamFile'])
                 ->name('admin.data.folder.prefix.stream');
+
+            // Part Labeled Files (Same Property Multiple Files sorted by allotment date)
+            Route::get('/part-files', [\App\Http\Controllers\Admin\PartFilesController::class, 'index'])
+                ->name('admin.part.files.index');
         });
 
         // Registar

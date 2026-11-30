@@ -118,6 +118,39 @@
         </div>
         @endforeach
 
+        @if ($role == 'council_office')
+        <h5 class="mt-2">
+            <i class="menu-icon tf-icons bx bx-pulse text-danger"></i> LIVE WORK STATS
+        </h5>
+        <div class="col-sm-6 col-xl-6 mb-4">
+            <div class="card custom-card bg-soft-orange border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="avatar avatar-lg bg-primary-lt text-warning me-3">
+                        <i class="bx bx-time-five fs-2 text-warning"></i>
+                    </div>
+                    <div>
+                        <div class="text-uppercase fw-semibold" style="font-size: 0.85rem; color: #475569;">Files pending for verification</div>
+                        <h2 class="mb-0 fw-bold">{{ $pendingVerificationFile ?? ($stats['pendingVerificationFile'] ?? 0) }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-6 mb-4">
+            <div class="card custom-card bg-soft-purple border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="avatar avatar-lg bg-primary-lt text-info me-3">
+                        <i class="bx bx-hourglass fs-2 text-info"></i>
+                    </div>
+                    <div>
+                        <div class="text-uppercase fw-semibold" style="font-size: 0.85rem; color: #475569;">Files pending for approval</div>
+                        <h2 class="mb-0 fw-bold">{{ $pendingApprovalFile ?? ($stats['pendingApprovalFile'] ?? 0) }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <h5>
             <i class="menu-icon tf-icons bx bx-layer"></i> Users Statistics
         </h5>
@@ -161,6 +194,135 @@
         </div>
     </div>
     @if (auth('admin')->user()->role == 'council_office')
+
+    @if (isset($divisionWiseStats) && count($divisionWiseStats) > 0)
+    <!-- DIVISION & SUB-DIVISION FILES ENTRY STATS -->
+    <div class="row mt-4 mb-2">
+        <div class="col-12">
+            <h5 class="mb-1">
+                <i class="menu-icon tf-icons bx bx-buildings text-primary"></i> DIVISION-WISE FILES ENTRY STATS
+            </h5>
+            <small class="text-muted">Total completed files entry breakdown across divisions and their sub-divisions</small>
+        </div>
+    </div>
+
+    <!-- 1. Division Summary Cards Row -->
+    <div class="row g-3 mb-4">
+        @foreach ($divisionWiseStats as $division)
+        @php
+            $pct = ($totalCompletedAll ?? 0) > 0 ? round(($division->completed_files_count / $totalCompletedAll) * 100, 1) : 0;
+            $colorClasses = [
+                'RNC' => ['border' => '#696cff', 'badge' => 'bg-label-primary', 'bar' => 'bg-primary'],
+                'JSR' => ['border' => '#03c3ec', 'badge' => 'bg-label-info', 'bar' => 'bg-info'],
+                'DHN' => ['border' => '#ffab00', 'badge' => 'bg-label-warning', 'bar' => 'bg-warning'],
+                'HZB' => ['border' => '#71dd37', 'badge' => 'bg-label-success', 'bar' => 'bg-success'],
+                'DUM' => ['border' => '#8592a3', 'badge' => 'bg-label-secondary', 'bar' => 'bg-secondary'],
+            ];
+            $style = $colorClasses[$division->division_code] ?? ['border' => '#696cff', 'badge' => 'bg-label-primary', 'bar' => 'bg-primary'];
+        @endphp
+        <div class="col-sm-6 col-md-4 col-xl mb-2">
+            <div class="card border-0 shadow-sm h-100" style="border-top: 3px solid {{ $style['border'] }} !important;">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="badge {{ $style['badge'] }} fw-bold">{{ $division->division_code }}</span>
+                        <small class="text-muted fw-semibold">{{ $pct }}%</small>
+                    </div>
+                    <h3 class="mb-0 fw-bold text-dark">{{ number_format($division->completed_files_count) }}</h3>
+                    <div class="text-truncate fw-semibold text-muted mt-1" style="font-size: 0.82rem;" title="{{ $division->name }}">
+                        {{ $division->name }}
+                    </div>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar {{ $style['bar'] }}" role="progressbar" style="width: {{ $pct }}%;" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    <!-- 2. Detailed Sub-Division Breakdown Cards -->
+    <!-- <div class="row g-3 mb-4">
+        @foreach ($divisionWiseStats as $division)
+        <div class="col-12 col-md-6 col-xl-4 mb-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center py-2 px-3 bg-light border-bottom">
+                    <div class="d-flex align-items-center">
+                        <i class="bx bx-map-pin text-primary me-2 fs-5"></i>
+                        <div>
+                            <span class="fw-bold text-dark" style="font-size: 0.95rem;">{{ $division->name }}</span>
+                            <small class="badge bg-secondary-lt text-primary ms-1">{{ $division->division_code }}</small>
+                        </div>
+                    </div>
+                    <span class="badge bg-primary">
+                        {{ number_format($division->completed_files_count) }} Files
+                    </span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" style="font-size: 0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3 py-2">Sub-Division</th>
+                                    <th class="text-center py-2">Completed</th>
+                                    <th class="text-center py-2">Checked</th>
+                                    <th class="text-center pe-3 py-2">Approved</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($division->subdivisions as $sub)
+                                <tr>
+                                    <td class="ps-3 py-2">
+                                        <span class="fw-semibold text-dark">{{ $sub->name }}</span>
+                                        @if(!empty($sub->subdivision_code))
+                                            <br><small class="text-muted">Code: {{ $sub->subdivision_code }}</small>
+                                        @endif
+                                    </td>
+                                    <td class="text-center py-2 align-middle">
+                                        @if($sub->completed_files_count > 0)
+                                            <span class="badge bg-primary fw-bold">{{ number_format($sub->completed_files_count) }}</span>
+                                        @else
+                                            <span class="text-muted">0</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center py-2 align-middle">
+                                        @if($sub->verified_files_count > 0)
+                                            <span class="badge bg-success fw-bold">{{ number_format($sub->verified_files_count) }}</span>
+                                        @else
+                                            <span class="text-muted">0</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center pe-3 py-2 align-middle">
+                                        @if($sub->approved_files_count > 0)
+                                            <span class="badge bg-info text-white fw-bold">{{ number_format($sub->approved_files_count) }}</span>
+                                        @else
+                                            <span class="text-muted">0</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">No subdivisions found</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-top py-2 px-3 d-flex justify-content-between align-items-center" style="font-size: 0.8rem;">
+                    <span class="text-muted">
+                        Total: <strong class="text-dark">{{ number_format($division->completed_files_count) }}</strong>
+                    </span>
+                    <span class="text-muted">
+                        <span class="text-success fw-semibold">{{ number_format($division->verified_files_count) }}</span> Checked &bull;
+                        <span class="text-info fw-semibold">{{ number_format($division->approved_files_count) }}</span> Approved
+                    </span>
+                </div>
+            </div>
+        </div>
+        @endforeach
+    </div> -->
+    @endif
+
     <!-- RECENT ALLOTTY TABLE -->
     <div class="row mt-3">
         <div class="col-12">

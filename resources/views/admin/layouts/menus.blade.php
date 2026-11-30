@@ -245,6 +245,14 @@
             </a>
         </li>
 
+        {{-- Part Labeled Files --}}
+        <li class="menu-item {{ request()->routeIs('admin.part.files.index') ? 'active' : '' }}">
+            <a href="{{ route('admin.part.files.index') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-copy-alt"></i>
+                <div>Part Labeled Files</div>
+            </a>
+        </li>
+
         {{-- File Receiving --}}
         <li class="menu-item {{ request()->routeIs('admin.manage.lots.index') ? 'active' : '' }}">
             <a href="{{ route('admin.manage.lots.index') }}" class="menu-link">

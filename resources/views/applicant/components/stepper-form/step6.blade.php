@@ -454,15 +454,15 @@
             <table class="review-table">
                 <tr>
                     <td class="label-cell">North Boundary</td>
-                    <td class="value-cell">{{ $applicant->allotProFinDetail->north_boundary ?? '0' }} ft</td>
+                    <td class="value-cell">{{ $applicant->allotProFinDetail->north_boundary ?? '0' }}</td>
                     <td class="label-cell">South Boundary</td>
-                    <td class="value-cell">{{ $applicant->allotProFinDetail->south_boundary ?? '0' }} ft</td>
+                    <td class="value-cell">{{ $applicant->allotProFinDetail->south_boundary ?? '0' }}</td>
                 </tr>
                 <tr>
                     <td class="label-cell">East Boundary</td>
-                    <td class="value-cell">{{ $applicant->allotProFinDetail->east_boundary ?? '0' }} ft</td>
+                    <td class="value-cell">{{ $applicant->allotProFinDetail->east_boundary ?? '0' }}</td>
                     <td class="label-cell">West Boundary</td>
-                    <td class="value-cell">{{ $applicant->allotProFinDetail->west_boundary ?? '0' }} ft</td>
+                    <td class="value-cell">{{ $applicant->allotProFinDetail->west_boundary ?? '0' }}</td>
                 </tr>
                 <tr>
                     <td class="label-cell">EW North</td>

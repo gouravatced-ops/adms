@@ -32,11 +32,50 @@ class AdminController extends Controller
         switch ($user->role) {
 
             case 'council_office':
+                $totalCompletedAll = Allottee::where('is_step_completed', 1)->count();
+
+                $divisionWiseStats = Division::where('status', 1)
+                    ->with([
+                        'subdivisions' => function ($q) {
+                            $q->where(function ($subQ) {
+                                $subQ->where('status', 1)
+                                     ->orWhereHas('allottees', fn($sq) => $sq->where('is_step_completed', 1));
+                            })
+                            ->withCount([
+                                'allottees as completed_files_count' => fn($sq) => $sq->where('is_step_completed', 1),
+                                'allottees as verified_files_count'  => fn($sq) => $sq->where('is_step_completed', 1)->where('sub_admin_allottee_verify', 1),
+                                'allottees as approved_files_count'  => fn($sq) => $sq->where('is_step_completed', 1)->where('divisional_approval', 1),
+                            ]);
+                        }
+                    ])
+                    ->withCount([
+                        'allottees as completed_files_count' => fn($q) => $q->where('is_step_completed', 1),
+                        'allottees as verified_files_count'  => fn($q) => $q->where('is_step_completed', 1)->where('sub_admin_allottee_verify', 1),
+                        'allottees as approved_files_count'  => fn($q) => $q->where('is_step_completed', 1)->where('divisional_approval', 1),
+                    ])
+                    ->get();
+
                 return view('admin.modules.dashboard.co-dashboard', array_merge($stats, [
                     'divisionCount'    => Division::where('status', 1)->count(),
                     'subdivisionCount' => SubDivision::where('status', 1)->count(),
                     'schemeCount'      => Scheme::where('is_active', 1)->count(),
-                    'allotteeCount'    => Allottee::where('is_step_completed', 1)->count(),
+                    'allotteeCount'    => $totalCompletedAll,
+
+                    // Live Work Stats for Council Office
+                    'pendingVerificationFile' => Allottee::where('is_step_completed', 1)
+                        ->where(function ($q) {
+                            $q->whereNull('sub_admin_allottee_verify')
+                              ->orWhere('sub_admin_allottee_verify', '!=', 1);
+                        })
+                        ->count(),
+
+                    'pendingApprovalFile' => Allottee::where('is_step_completed', 1)
+                        ->where('sub_admin_allottee_verify', 1)
+                        ->where('divisional_approval', 0)
+                        ->count(),
+
+                    'divisionWiseStats'   => $divisionWiseStats,
+                    'totalCompletedAll'   => $totalCompletedAll,
 
                     'recentAllotteeList' => Allottee::with('division:id,name')
                         ->where('is_step_completed', 1)
@@ -201,36 +240,46 @@ class AdminController extends Controller
                 ")),
 
                 'totalAllotteeFile'  => Allottee::whereNotNull('register_file_id')->count(),
-                'totalDataentryFile' => Allottee::whereNotNull('register_file_id')->where('is_step_completed', 1)->count(),
+                'totalDataentryFile' => Allottee::where('is_step_completed', 1)->count(),
                 // 'totaltransferFile'  => Allottee::whereNull('register_file_id')
                 //     ->whereNotNull('parent_id')->count(),
 
-                'totalcheckedFile'   => AllotteeMasterDocument::whereNotNull('register_allottee_id')->where('is_checked', 1)->count(),
-                'totalapprovedFile'  => AllotteeMasterDocument::whereNotNull('register_allottee_id')->where('is_approved_divisional', 1)->count(),
+                // Corrected Verified and Approved counters from Allottee model
+                'totalcheckedFile'   => Allottee::where('is_step_completed', 1)->where('sub_admin_allottee_verify', 1)->count(),
+                'totalapprovedFile'  => Allottee::where('is_step_completed', 1)->where('divisional_approval', 1)->count(),
+
+                // Live Work Stats for Council Office / Admin
+                'pendingVerificationFile' => Allottee::where('is_step_completed', 1)
+                    ->where(function ($q) {
+                        $q->whereNull('sub_admin_allottee_verify')
+                          ->orWhere('sub_admin_allottee_verify', '!=', 1);
+                    })
+                    ->count(),
+
+                'pendingApprovalFile' => Allottee::where('is_step_completed', 1)
+                    ->where('sub_admin_allottee_verify', 1)
+                    ->where('divisional_approval', 0)
+                    ->count(),
 
                 // 'totalhandoverreadyLots' => RegistrationFile::where('status', 'handover')->count(),
                 // 'totallots'              => RegistrationFile::count(),
 
                 // Checked
-                'todayChecked' => Allottee::whereNotNull('register_file_id')->where('sub_admin_allottee_verify', 1)
+                'todayChecked' => Allottee::where('is_step_completed', 1)->where('sub_admin_allottee_verify', 1)
                     ->whereDate('sub_admin_checked_date', $today)
-                    ->where('is_step_completed', 1)
                     ->count(),
 
-                'totalChecked' => Allottee::whereNotNull('register_file_id')->where('sub_admin_allottee_verify', 1)
-                    ->where('is_step_completed', 1)
+                'totalChecked' => Allottee::where('is_step_completed', 1)->where('sub_admin_allottee_verify', 1)
                     ->count(),
 
-                // Approved (User Based)
-                'todayApproved' => AllotteeMasterDocument::whereNotNull('allottee_id')
-                    ->where('is_approved_divisional', 1)
-                    ->where('divisional_master_approved_by', $userId)
-                    ->whereDate('approved_at', $today)
+                // Approved (User Based / General)
+                'todayApproved' => Allottee::where('is_step_completed', 1)
+                    ->where('divisional_approval', 1)
+                    ->whereDate('divisional_approved_date', $today)
                     ->count(),
 
-                'totalApproved' => AllotteeMasterDocument::whereNotNull('allottee_id')
-                    ->where('is_approved_divisional', 1)
-                    ->where('divisional_master_approved_by', $userId)
+                'totalApproved' => Allottee::where('is_step_completed', 1)
+                    ->where('divisional_approval', 1)
                     ->count(),
             ],
 
@@ -244,6 +293,9 @@ class AdminController extends Controller
                 'totalDataentryFile' => 'DTED Files',
                 'totalcheckedFile'   => 'Checked Files',
                 'totalapprovedFile'  => 'Approved Files',
+
+                'pendingVerificationFile' => 'Files pending for verification',
+                'pendingApprovalFile'     => 'Files pending for approval',
 
                 // 'totalhandoverreadyLots' => 'Handover Ready',
                 // 'totallots'              => 'Total Lots',
@@ -265,6 +317,9 @@ class AdminController extends Controller
                 'totalDataentryFile' => '<i class="bx bx-edit fs-2 text-secondary"></i>',
                 'totalcheckedFile'   => '<i class="bx bx-check-circle fs-2 text-success"></i>',
                 'totalapprovedFile'  => '<i class="bx bx-badge-check fs-2 text-success"></i>',
+
+                'pendingVerificationFile' => '<i class="bx bx-time-five fs-2 text-warning"></i>',
+                'pendingApprovalFile'     => '<i class="bx bx-hourglass fs-2 text-info"></i>',
 
                 // 'totalhandoverreadyLots' => '<i class="bx bx-repost fs-2 text-warning"></i>',
 
