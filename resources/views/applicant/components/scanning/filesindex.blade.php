@@ -91,48 +91,35 @@
                     </div>
                 </div>
 
-                <!-- Search Box with Filters -->
-                {{-- <div class="search-container" style="margin-top: 10px;">
-                <div class="row" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
-                    <div class="col" style="flex: 1; min-width: 200px;">
-                        <label style="font-size: 12px; color: #6c757d; margin-bottom: 4px; display: block;">Search
-                            Allottee</label>
-                        <input type="text" id="searchAllottee" class="form-control search-input"
-                            placeholder="Search by allottee name..." style="padding: 8px 12px;" autocomplete="off">
-                    </div>
+                <!-- Search Box -->
+                <div class="search-container" style="margin-top: 14px;">
+                    <form method="GET" action="{{ route('applicant.scanning.fileindex', $registerId) }}"
+                        style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                        <div style="position: relative; flex: 1; min-width: 260px; max-width: 450px;">
+                            <input type="text" name="search" id="searchInput" class="form-control search-input"
+                                value="{{ $search ?? request('search', '') }}"
+                                placeholder="Search by Property No. or Allottee Name..."
+                                style="padding: 8px 36px 8px 12px; width: 100%;" autocomplete="off">
+                            <i class="fas fa-search"
+                                style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #6c757d; pointer-events: none;"></i>
+                        </div>
 
-                    <div class="col" style="flex: 1; min-width: 150px;">
-                        <label style="font-size: 12px; color: #6c757d; margin-bottom: 4px; display: block;">Property
-                            No</label>
-                        <input type="text" id="searchPropertyNo" class="form-control search-input"
-                            placeholder="Search property number..." style="padding: 8px 12px;" autocomplete="off">
-                    </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button type="submit" class="btn btn-primary"
+                                style="padding: 8px 16px; white-space: nowrap; background: rgb(3, 138, 222); color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                <i class="fas fa-search"></i> Search
+                            </button>
 
-                    <div class="col" style="flex: 1; min-width: 150px;">
-                        <label
-                            style="font-size: 12px; color: #6c757d; margin-bottom: 4px; display: block;">Division</label>
-                        <select id="searchDivision" class="form-control search-select" style="padding: 8px 12px;">
-                            <option value="">All Divisions</option>
-                            @if (isset($divisions) && $divisions->count())
-                            @foreach ($divisions as $division)
-                            <option value="{{ $division->id }}">{{ $division->name }}</option>
-                            @endforeach
+                            @if (!empty($search ?? request('search')))
+                                <a href="{{ route('applicant.scanning.fileindex', $registerId) }}"
+                                    class="btn btn-secondary"
+                                    style="padding: 8px 14px; white-space: nowrap; background: #6c757d; color: white; border-radius: 4px; text-decoration: none;">
+                                    <i class="fas fa-times"></i> Clear
+                                </a>
                             @endif
-                        </select>
-                    </div>
-
-                    <div class="col" style="width: auto;">
-                        <button id="searchButton" class="btn btn-primary"
-                            style="padding: 8px 16px; white-space: nowrap;">
-                            <i class="fas fa-search"></i> Search
-                        </button>
-                        <button id="clearSearch" class="btn btn-secondary"
-                            style="padding: 8px 16px; white-space: nowrap; display: none;">
-                            <i class="fas fa-times"></i> Clear
-                        </button>
-                    </div>
+                        </div>
+                    </form>
                 </div>
-            </div> --}}
             </div>
 
             <!-- Loading Indicator -->
@@ -162,7 +149,7 @@
                         @forelse ($registerAllottee as $key => $file)
                             <tr style="background:#fef5d4;">
                                 <!-- SL -->
-                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ ($registerAllottee->firstItem() ?? 1) + $loop->index }}</td>
 
                                 <td>{{ $file->dname }}/{{ $file->subname }}</td>
 
@@ -219,7 +206,7 @@
 
                         @empty
                             <tr id="noDataRow">
-                                <td colspan="6" class="text-center text-muted py-4">
+                                <td colspan="7" class="text-center text-muted py-4">
                                     <div class="py-3">
                                         <i class="bx bx-folder-open bx-lg text-muted mb-3"></i>
                                         <h6>No Files Found</h6>

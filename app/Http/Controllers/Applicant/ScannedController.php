@@ -169,9 +169,10 @@ class ScannedController extends Controller
             }
 
             // Get search parameters
-            $searchAllottee = $request->query('allottee', '');
-            $searchPropertyNo = $request->query('property_no', '');
-            $searchArea = $request->query('area', '');
+            $search = trim($request->query('search', ''));
+            $searchAllottee = trim($request->query('allottee', ''));
+            $searchPropertyNo = trim($request->query('property_no', ''));
+            $searchArea = trim($request->query('area', ''));
             $searchDivision = $request->query('division', '');
 
             // Build query
@@ -204,18 +205,33 @@ class ScannedController extends Controller
                     "),
                 ]);
 
-            // Apply search filters
-            if (! empty($searchAllottee)) {
-                $query->where('ra.allottee_name', 'like', '%' . $searchAllottee . '%')
-                    ->orWhere('ra.allottee_middle_name', 'like', '%' . $searchAllottee . '%')
-                    ->orWhere('ra.allottee_surname', 'like', '%' . $searchAllottee . '%');
+            // Apply unified search filter (Property No or Allottee Name)
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('ra.property_number', 'like', '%' . $search . '%')
+                        ->orWhere('ra.allottee_name', 'like', '%' . $search . '%')
+                        ->orWhere('ra.allottee_middle_name', 'like', '%' . $search . '%')
+                        ->orWhere('ra.allottee_surname', 'like', '%' . $search . '%')
+                        ->orWhereRaw("TRIM(CONCAT_WS(' ', NULLIF(ra.prefix, ''), NULLIF(ra.allottee_name, ''), NULLIF(ra.allottee_middle_name, ''), NULLIF(ra.allottee_surname, ''))) LIKE ?", ['%' . $search . '%'])
+                        ->orWhereRaw("TRIM(CONCAT_WS(' ', NULLIF(ra.allottee_name, ''), NULLIF(ra.allottee_middle_name, ''), NULLIF(ra.allottee_surname, ''))) LIKE ?", ['%' . $search . '%'])
+                        ->orWhere('sd.name', 'like', '%' . $search . '%');
+                });
             }
 
-            if (! empty($searchPropertyNo)) {
+            // Apply individual search filters (properly grouped so base conditions hold)
+            if ($searchAllottee !== '') {
+                $query->where(function ($q) use ($searchAllottee) {
+                    $q->where('ra.allottee_name', 'like', '%' . $searchAllottee . '%')
+                        ->orWhere('ra.allottee_middle_name', 'like', '%' . $searchAllottee . '%')
+                        ->orWhere('ra.allottee_surname', 'like', '%' . $searchAllottee . '%');
+                });
+            }
+
+            if ($searchPropertyNo !== '') {
                 $query->where('ra.property_number', 'like', '%' . $searchPropertyNo . '%');
             }
 
-            if (! empty($searchArea)) {
+            if ($searchArea !== '') {
                 $query->where('ra.area', 'like', '%' . $searchArea . '%');
             }
 
@@ -224,12 +240,13 @@ class ScannedController extends Controller
             }
 
             // Get divisions for dropdown (only if needed for non-AJAX request)
+            $divisions = collect();
             if (! $request->ajax()) {
                 $divisions = \App\Models\Division::orderBy('name')->get();
             }
 
-            // Paginate results
-            $registerAllottee = $query->paginate(25);
+            // Paginate results (preserve search query string)
+            $registerAllottee = $query->paginate(25)->appends($request->query());
             // return $registerAllottee;
 
             // Prepare data for response
@@ -247,6 +264,7 @@ class ScannedController extends Controller
                     'pagination' => $registerAllottee->links()->toHtml(),
                     'register_number' => $registerNo,
                     'search_params' => [
+                        'search' => $search,
                         'allottee' => $searchAllottee,
                         'property_no' => $searchPropertyNo,
                         'area' => $searchArea,
@@ -257,7 +275,7 @@ class ScannedController extends Controller
 
             return view(
                 'applicant.components.scanning.filesindex',
-                compact('registerAllottee', 'registerNo', 'divisions', 'registerId')
+                compact('registerAllottee', 'registerNo', 'divisions', 'registerId', 'search')
             );
         } catch (\Throwable $e) {
             Log::error('File index load failed', [
